@@ -28,7 +28,8 @@ jobs:
         run: |
           . "$IDF_PATH/export.sh"
           pip install protobuf grpcio-tools "setuptools<81"
-          idf.py build
+          # On failure, keep compiling the other files so the log shows every error.
+          idf.py build || { ninja -C build -k 0; exit 1; }
           idf.py size
           idf.py merge-bin -o spotify-streamer-full.bin
       - uses: actions/upload-artifact@v4
