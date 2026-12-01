@@ -1,0 +1,9 @@
+menu "Streamer"
+
+    config STREAMER_BUTTON_GPIO
+        int "Setup button GPIO (-1 to disable)"
+        default 0
+        help
+            Hold for 3 seconds after boot and release to open the setup portal.
+
+endmenu

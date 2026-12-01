@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESP32 Streamer</title>
+<style>
+:root{color-scheme:light dark;--line:#8884;--accent:#17855a}
+body{font-family:system-ui,sans-serif;max-width:34rem;margin:0 auto;padding:1rem}
+h1{font-size:1.3rem}fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 1rem}
+legend{font-weight:600}label{display:block;margin:.6rem 0;font-size:.9rem}
+input,select{display:block;box-sizing:border-box;width:100%;padding:.45rem;font-size:1rem;margin-top:.2rem}
+input[type=checkbox]{display:inline;width:auto;margin-right:.4rem}
+.row{display:flex;gap:.5rem}.row>*{flex:1;min-width:0}
+button{font-size:1rem;padding:.55rem 1rem;margin:0 .4rem .6rem 0;border-radius:6px;border:1px solid var(--line);cursor:pointer}
+button.main{background:var(--accent);color:#fff;border:0}
+small{opacity:.7;display:block}#msg{font-weight:600;min-height:1.4em}
+.band{display:flex;gap:.3rem}.band>*{min-width:0;flex:1}
+</style></head><body>
+<h1>ESP32 Streamer</h1>
+<small id="status">Loading...</small>
+<form id="form">
+<fieldset><legend>WiFi</legend>
+<label>Network<input id="ssid" list="nets" maxlength="32" autocapitalize="none"></label><datalist id="nets"></datalist>
+<label>Password<input id="password" type="password" maxlength="63" placeholder="leave empty to keep"></label>
+</fieldset>
+<fieldset><legend>Spotify</legend>
+<label>Device name<input id="deviceName" maxlength="32" required></label>
+<label>Streaming quality<select id="bitrate"><option value="320">320 kbps (best)</option><option value="160">160 kbps</option><option value="96">96 kbps</option></select></label>
+</fieldset>
+<fieldset><legend>Sound</legend>
+<label><input type="checkbox" id="fixedVolume">Fixed volume (use your amplifier's knob)</label>
+<small>Output is full scale. Turn the amplifier down before enabling.</small>
+<div class="row">
+<label>Level trim (dB)<input id="trimDb" type="number" min="-24" max="0" step="0.5"></label>
+<label>Start volume (%)<input id="startVolume" type="number" min="0" max="100"></label>
+</div>
+<label>Channels<select id="channels"><option value="0">Stereo</option><option value="1">Mono mix</option><option value="2">Swap left/right</option></select></label>
+<label><input type="checkbox" id="eqOn">Equalizer</label>
+<label>EQ pre-gain (dB), lower it when boosting<input id="pre" type="number" min="-24" max="6" step="0.5"></label>
+<div id="bands"></div>
+<small>Type, frequency (Hz), Q, gain (dB). A band at 0 dB is skipped. Best fidelity: equalizer off, stereo, trim 0.</small>
+</fieldset>
+<fieldset><legend>DAC (restart to apply)</legend>
+<div class="row">
+<label>BCK pin<input id="bclk" type="number"></label>
+<label>LRCK pin<input id="lrck" type="number"></label>
+<label>DATA pin<input id="dout" type="number"></label>
+</div>
+<div class="row">
+<label>Word length<select id="bits"><option value="32">32-bit (best)</option><option value="16">16-bit dithered</option></select></label>
+<label>Format<select id="msbFormat"><option value="0">I2S (Philips)</option><option value="1">Left justified</option></select></label>
+</div>
+<div class="row">
+<label>MCLK<select id="mclk"><option value="-1">Off</option><option value="0">GPIO0</option></select></label>
+<label>Buffer (KB)<input id="bufferKb" type="number" min="128" max="2048" step="64"></label>
+</div>
+</fieldset>
+<button class="main" type="submit">Save</button>
+<button type="button" id="restart">Restart</button>
+<button type="button" id="forget">Forget Spotify login</button>
+<div id="msg" role="status"></div>
+</form>
+<script>
+const $=id=>document.getElementById(id);
+const texts=['ssid','deviceName'],nums=['bitrate','trimDb','startVolume','channels','bclk','lrck','dout','bits','mclk','bufferKb'];
+const defaults=[60,250,1000,3500,8000,14000];
+$('bands').innerHTML=defaults.map((f,i)=>`<div class="band"><select id="t${i}" aria-label="Band ${i+1} type"><option value="P">Peak</option><option value="L">Low shelf</option><option value="H">High shelf</option></select><input id="f${i}" type="number" min="20" max="20000" aria-label="Hz"><input id="q${i}" type="number" min="0.1" max="10" step="0.1" aria-label="Q"><input id="g${i}" type="number" min="-15" max="15" step="0.5" aria-label="dB"></div>`).join('');
+function fill(s){
+  texts.concat(nums).forEach(k=>$(k).value=s[k]);
+  $('msbFormat').value=s.msbFormat?1:0;$('fixedVolume').checked=s.fixedVolume;
+  const p=s.eq.split(';');$('eqOn').checked=p[0]==='1';$('pre').value=p[1];
+  defaults.forEach((f,i)=>{const b=p[2+i]?p[2+i].split(','):['P',f,1,0];['t','f','q','g'].forEach((k,j)=>$(k+i).value=b[j])});
+}
+function collect(){
+  const o={password:$('password').value};
+  texts.forEach(k=>o[k]=$(k).value);
+  nums.forEach(k=>o[k]=Number($(k).value));
+  o.msbFormat=$('msbFormat').value==='1';o.fixedVolume=$('fixedVolume').checked;
+  o.eq=[$('eqOn').checked?1:0,$('pre').value||0].concat(defaults.map((f,i)=>[$('t'+i).value,$('f'+i).value||f,$('q'+i).value||1,$('g'+i).value||0].join(','))).join(';');
+  return o;
+}
+async function post(url,body){
+  try{
+    const r=await fetch(url,{method:'POST',headers:{'X-Requested-With':'streamer'},body});
+    $('msg').textContent=await r.text();
+  }catch(e){$('msg').textContent='No answer from the device'}
+}
+let filled=false;
+async function refresh(){
+  try{
+    const d=await (await fetch('/api/state')).json(),s=d.status;
+    if(!filled){fill(d.settings);filled=true;if(d.portal)scan()}
+    $('status').textContent=d.portal?'Setup mode: enter your WiFi and save.':
+      `${s.playing?'Playing':'Idle'} · volume ${s.volume}% · buffer ${s.buffer}% · underruns ${s.underruns} · clipped samples ${s.clipped} · free ${Math.round(s.heap/1024)} KB RAM`+(d.restartNeeded?' · restart needed':'');
+  }catch(e){$('status').textContent='Device not reachable'}
+}
+async function scan(){
+  const names=await (await fetch('/api/scan')).json();
+  $('nets').replaceChildren(...names.map(n=>{const o=document.createElement('option');o.value=n;return o}));
+}
+$('form').onsubmit=e=>{e.preventDefault();post('/api/settings',JSON.stringify(collect()))};
+$('restart').onclick=()=>{filled=false;post('/api/restart')};
+$('forget').onclick=()=>{if(confirm('Remove the saved Spotify login and restart?'))post('/api/forget')};
+refresh();setInterval(refresh,4000);
+</script></body></html>

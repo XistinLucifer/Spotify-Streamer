@@ -1,0 +1,42 @@
+name: Build firmware
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host tests for the audio code
+        run: |
+          g++ -std=c++20 -Wall -Wextra -Werror -fsanitize=address,undefined -Imain/audio \
+            tests/test_audio.cpp main/audio/dsp.cpp main/audio/pcm_buffer.cpp \
+            main/audio/Equalizer.cpp -o /tmp/test_audio
+          /tmp/test_audio
+
+  firmware:
+    needs: test
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.5.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          pip install protobuf grpcio-tools "setuptools<81"
+          idf.py build
+          idf.py size
+          idf.py merge-bin -o spotify-streamer-full.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spotify-streamer
+          path: |
+            build/spotify-streamer-full.bin
+            build/spotify-streamer.bin
+            build/bootloader/bootloader.bin
+            build/partition_table/partition-table.bin
+          if-no-files-found: error
