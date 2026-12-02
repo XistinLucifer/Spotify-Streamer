@@ -13,9 +13,9 @@ Defaults for a PCM5102A module (all changeable in the web page):
 
 | DAC | ESP32 |
 |-----|-------|
-| BCK | GPIO26 |
+| BCK | GPIO33 |
 | LCK / LRCK | GPIO25 |
-| DIN | GPIO22 |
+| DIN | GPIO32 |
 | SCK | GND (the PCM5102A makes its own master clock) |
 | GND | GND |
 | VIN | 5V or 3V3, as your module requires |
