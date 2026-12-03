@@ -173,6 +173,19 @@ bool loadLogin(Login& out) {
   return ok;
 }
 
+bool loadSpotifyUsername(std::string& out) {
+  out.clear();
+  bool ok = false;
+  onInternalStack([&] {
+    nvs_handle_t h;
+    if (nvs_open(NS, NVS_READONLY, &h) != ESP_OK) return;
+    getStr(h, "spuser", out);
+    ok = !out.empty();
+    nvs_close(h);
+  });
+  return ok;
+}
+
 bool saveLogin(const Login& login) {
   if (login.username.empty() || login.credentials.empty() ||
       login.credentials.size() > MAX_LOGIN_BYTES) {

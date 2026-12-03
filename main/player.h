@@ -1,5 +1,6 @@
 #pragma once
 #include <memory>
+#include <string>
 
 #include "settings.h"
 
@@ -23,6 +24,8 @@ struct Status {
   unsigned underruns;
   unsigned clipped;
   unsigned volumePercent;
+  std::string trackTitle;
+  std::string artist;
 };
 Status status();
 

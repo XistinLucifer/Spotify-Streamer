@@ -88,6 +88,9 @@ esp_err_t stateGet(httpd_req_t* req) {
   json j;
   j["portal"] = portalMode;
   j["restartNeeded"] = !portalMode && needsRestart();
+  std::string spotifyUsername;
+  settings::loadSpotifyUsername(spotifyUsername);
+  j["spotifyUsername"] = spotifyUsername;
   j["settings"] = {{"ssid", s.ssid},
                    {"hasPassword", !s.password.empty()},
                    {"deviceName", s.deviceName},
@@ -110,6 +113,8 @@ esp_err_t stateGet(httpd_req_t* req) {
                  {"underruns", p.underruns},
                  {"clipped", p.clipped},
                  {"volume", p.volumePercent},
+                 {"trackTitle", p.trackTitle},
+                 {"artist", p.artist},
                  {"heap", heap_caps_get_free_size(MALLOC_CAP_INTERNAL)},
                  {"psram", heap_caps_get_free_size(MALLOC_CAP_SPIRAM)}};
   return sendJson(req, j);

@@ -2,6 +2,8 @@
 
 #include <atomic>
 #include <functional>
+#include <mutex>
+#include <string>
 #include <string_view>
 #include <variant>
 
@@ -31,6 +33,9 @@ int outBits = 32;
 PcmBuffer* buffer = nullptr;
 dsp::Processor processor;
 std::shared_ptr<cspot::SpircHandler> handler;
+std::mutex trackInfoMutex;
+std::string trackTitle;
+std::string trackArtist;
 
 std::atomic<bool> paused{true};
 std::atomic<bool> playlistEnd{false};
@@ -196,6 +201,13 @@ void attach(std::shared_ptr<cspot::SpircHandler> spirc) {
         volume = static_cast<uint32_t>(std::get<int>(event->data));
         updateGain();
         break;
+      case Type::TRACK_INFO: {
+        const auto& info = std::get<cspot::TrackInfo>(event->data);
+        std::lock_guard<std::mutex> lock(trackInfoMutex);
+        trackTitle = info.name;
+        trackArtist = info.artist;
+        break;
+      }
       default:
         break;
     }
@@ -209,6 +221,11 @@ Status status() {
   st.underruns = underruns;
   st.clipped = processor.clippedSamples();
   st.volumePercent = volume * 100 / 65535;
+  {
+    std::lock_guard<std::mutex> lock(trackInfoMutex);
+    st.trackTitle = trackTitle;
+    st.artist = trackArtist;
+  }
   return st;
 }
 

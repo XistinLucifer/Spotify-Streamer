@@ -42,5 +42,6 @@ struct Login {
 bool loadLogin(Login& out);
 bool saveLogin(const Login& login);
 void clearLogin();
+bool loadSpotifyUsername(std::string& out);
 
 }  // namespace settings
