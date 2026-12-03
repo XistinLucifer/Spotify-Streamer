@@ -124,12 +124,13 @@ bool save(const Settings& s) {
 }
 
 std::string validate(const Settings& s) {
-  // Output-capable pins on a WROVER module, leaving out flash (6-11), PSRAM (16, 17),
-  // the serial console (1, 3), input-only pins (34-39) and GPIO12 (flash voltage).
-  static const std::set<int> usable = {2,  4,  5,  13, 14, 15, 18, 19,
-                                       21, 22, 23, 25, 26, 27, 32, 33};
+  // GPIOs available for output on the S3-N16R8; exclude flash/PSRAM and
+  // strapping pins, plus the default USB and serial-console pins.
+  static const std::set<int> usable = {2,  4,  5,  6,  7,  8,  9,  10, 11,
+                                       12, 13, 14, 15, 16, 17, 18, 21, 38,
+                                       39, 40, 41, 42, 47, 48};
   if (!usable.count(s.bclk) || !usable.count(s.lrck) || !usable.count(s.dout)) {
-    return "I2S pins must be one of 2,4,5,13,14,15,18,19,21,22,23,25,26,27,32,33";
+    return "I2S pins must be available S3-N16R8 output GPIOs";
   }
   if (s.bclk == s.lrck || s.bclk == s.dout || s.lrck == s.dout) {
     return "I2S pins must differ";

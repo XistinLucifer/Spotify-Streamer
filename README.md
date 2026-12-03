@@ -1,6 +1,6 @@
 # ESP32 Spotify Connect streamer
 
-Spotify Connect receiver firmware for the **ESP32-WROVER-E** (4 MB flash, 8 MB PSRAM)
+Spotify Connect receiver firmware for the **ESP32-S3-N16R8** (16 MB flash, 8 MB octal PSRAM)
 with an external I2S DAC and a web configuration page. Needs Spotify Premium.
 
 > Status: the audio buffer and processing code have host tests. The firmware has not
@@ -13,14 +13,14 @@ Defaults for a PCM5102A module (all changeable in the web page):
 
 | DAC | ESP32 |
 |-----|-------|
-| BCK | GPIO33 |
-| LCK / LRCK | GPIO25 |
-| DIN | GPIO32 |
+| BCK | GPIO18 |
+| LCK / LRCK | GPIO21 |
+| DIN | GPIO17 |
 | SCK | GND (the PCM5102A makes its own master clock) |
 | GND | GND |
 | VIN | 5V or 3V3, as your module requires |
 
-XSMT must be high or the DAC stays muted. GPIO16 and 17 are used by PSRAM.
+XSMT must be high or the DAC stays muted. GPIO26-37 are reserved for flash and octal PSRAM.
 The internal 8-bit DAC is not supported. DACs that need I2C setup (PCM5122, ES9038
 and similar) are not initialised by this firmware.
 
@@ -38,13 +38,13 @@ Open the **Actions** tab, wait for *Build firmware*, and download the
 
 ```sh
 pip install esptool
-esptool.py --chip esp32 -p <port> -b 460800 write_flash 0x0 spotify-streamer-full.bin
+esptool.py --chip esp32s3 -p <port> -b 460800 write_flash 0x0 spotify-streamer-full.bin
 ```
 
 The full image overwrites saved settings. To update and keep them, write only the app:
 
 ```sh
-esptool.py --chip esp32 -p <port> write_flash 0x10000 spotify-streamer.bin
+esptool.py --chip esp32s3 -p <port> write_flash 0x10000 spotify-streamer.bin
 ```
 
 ## First start

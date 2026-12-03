@@ -13,9 +13,9 @@ struct Settings {
   std::string deviceName = "ESP32 Streamer";
   int bitrate = 320;
   // DAC wiring and format (applied at boot)
-  int bclk = 33;
-  int lrck = 25;
-  int dout = 32;
+  int bclk = 18;
+  int lrck = 21;
+  int dout = 17;
   int mclk = -1;       // -1 = off; the ESP32 can only output it on GPIO0
   int bits = 32;       // 32 or 16
   bool msbFormat = false;  // false = Philips I2S, true = left justified
