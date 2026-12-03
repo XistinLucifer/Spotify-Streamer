@@ -67,8 +67,7 @@ void initI2s(const settings::Settings& s) {
   i2s_std_config_t std_cfg = {};
   i2s_std_clk_config_t clk = I2S_STD_CLK_DEFAULT_CONFIG(44100);
   std_cfg.clk_cfg = clk;
-  // The audio PLL gives an accurate, low-jitter 44.1 kHz family clock.
-  std_cfg.clk_cfg.clk_src = I2S_CLK_SRC_APLL;
+  // Keep the SoC's default I2S clock source; ESP32-S3 does not provide APLL.
   i2s_std_slot_config_t philips =
       I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(width, I2S_SLOT_MODE_STEREO);
   i2s_std_slot_config_t msb =

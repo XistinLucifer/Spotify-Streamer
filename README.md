@@ -63,7 +63,7 @@ Hold BOOT for 3 seconds (after boot) and release to reopen the setup network.
 |------|-----|
 | Source | 320 kbps Ogg Vorbis (falls back to 160/96 if a track lacks it). No lossless. |
 | Decoder output | 32-bit path keeps the fraction bits that stock 16-bit Tremor output drops |
-| Clock | ESP32 audio PLL (APLL), 44.1 kHz, no resampling |
+| Clock | ESP32-S3 default I2S clock source, 44.1 kHz, no resampling |
 | Output | 32-bit I2S; 16-bit mode uses TPDF dither |
 | Volume | Applied to 32-bit data, 60 dB logarithmic curve, ramped |
 | Untouched path | 32-bit, EQ off, stereo, trim 0 dB and fixed (or 100%) volume |
